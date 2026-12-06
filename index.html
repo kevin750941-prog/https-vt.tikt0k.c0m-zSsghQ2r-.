@@ -1,314 +1,188 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>...</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>.</title>
   <style>
     * {
+      margin: 0;
+      padding: 0;
       box-sizing: border-box;
       user-select: none;
-      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
 
     html, body {
-      margin: 0;
-      padding: 0;
       width: 100%;
       height: 100%;
-      background: #050505;
+      background-color: #000000;
       overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
-      position: relative;
+      touch-action: none;
     }
 
-    /* Camada principal que sofre tremores e falhas de pixel */
-    .stage {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    /* Metade da tela tremendo */
-    .half-shake-active .half-shake-layer {
-      animation: halfShake 0.08s infinite alternate;
-    }
-
-    .half-shake-layer {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+    #android-bot {
+      width: 130px;
+      height: 130px;
+      fill: #ffffff;
       pointer-events: none;
     }
 
-    .half-shake-active .half-shake-layer {
-      pointer-events: auto;
-      clip-path: polygon(0 0, 100% 0, 100% 52%, 0 52%);
-    }
-
-    @keyframes halfShake {
-      0% {
-        transform: translate3d(-12px, 3px, 0) skewX(-2deg);
-        filter: contrast(1.4) brightness(1.15);
-      }
-      50% {
-        transform: translate3d(14px, -4px, 0) skewX(2deg);
-        filter: hue-rotate(25deg) contrast(1.6);
-      }
-      100% {
-        transform: translate3d(-9px, -2px, 0) skewX(-1deg);
-        filter: contrast(1.3);
-      }
-    }
-
-    /* Imagem central sem letras */
-    .droid-btn {
+    #full-trigger {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
       background: transparent;
       border: none;
-      padding: 16px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 5;
-      transition: transform 0.08s ease;
-    }
-
-    .droid-btn:active {
-      transform: scale(0.95);
-    }
-
-    .droid-svg {
-      width: 165px;
-      height: 195px;
-      filter: drop-shadow(0 0 14px rgba(61, 220, 132, 0.14));
-      transition: filter 0.12s ease;
-    }
-
-    .pixel-glitch-active .droid-svg {
-      filter: drop-shadow(-4px 0 #ff004c) drop-shadow(4px 0 #00f0ff) contrast(1.8);
-    }
-
-    /* Sobreposição de pixels coloridos / falha de display */
-    .pixel-noise {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      opacity: 0;
-      z-index: 10;
-      mix-blend-mode: screen;
-      background:
-        repeating-linear-gradient(
-          90deg,
-          rgba(255, 0, 70, 0.35) 0px,
-          rgba(255, 0, 70, 0.35) 3px,
-          transparent 3px,
-          transparent 9px
-        ),
-        repeating-linear-gradient(
-          0deg,
-          rgba(0, 255, 170, 0.25) 0px,
-          rgba(0, 255, 170, 0.25) 2px,
-          rgba(0, 110, 255, 0.25) 2px,
-          rgba(0, 110, 255, 0.25) 5px,
-          transparent 5px,
-          transparent 12px
-        );
-    }
-
-    .pixel-glitch-active .pixel-noise {
-      opacity: 1;
-      animation: pixelBurst 0.11s steps(2, end) infinite;
-    }
-
-    @keyframes pixelBurst {
-      0% {
-        transform: translate(0, 0) scale(1);
-      }
-      50% {
-        transform: translate(-6px, 4px) scale(1.02);
-      }
-      100% {
-        transform: translate(7px, -3px) scale(0.99);
-      }
-    }
-
-    /* Blocos coloridos pontuais simulando pixels danificados */
-    .dead-pixels-layer {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 11;
-    }
-
-    .px-block {
-      position: absolute;
-      pointer-events: none;
-    }
-
-    /* Aviso que aparece apenas ao clicar na imagem */
-    .alert-popup {
-      position: fixed;
-      left: 50%;
-      bottom: 10%;
-      transform: translateX(-50%) translateY(10px);
-      width: min(88vw, 360px);
-      background: rgba(16, 16, 16, 0.95);
-      border: 1px solid #ff2424;
-      box-shadow: 0 0 24px rgba(255, 0, 0, 0.35);
-      color: #ff3838;
-      font-family: "Courier New", Courier, monospace;
-      font-size: 14px;
-      font-weight: bold;
-      text-align: center;
-      padding: 14px 16px;
-      border-radius: 6px;
-      opacity: 0;
-      pointer-events: none;
-      z-index: 20;
-      transition: opacity 0.14s ease, transform 0.14s ease;
-    }
-
-    .alert-popup.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
+      outline: none;
+      z-index: 9999;
+      cursor: default;
     }
   </style>
 </head>
 <body>
-  <div class="stage" id="stage">
-    <div class="half-shake-layer" id="shakeLayer">
-      <button class="droid-btn" id="droidBtn" aria-label="Imagem">
-        <!-- Robozinho estilo Android sem texto -->
-        <svg class="droid-svg" id="droidSvg" viewBox="0 0 180 210" xmlns="http://www.w3.org/2000/svg">
-          <!-- Antenas -->
-          <line x1="58" y1="24" x2="72" y2="46" stroke="#3ddc84" stroke-width="6" stroke-linecap="round"/>
-          <line x1="122" y1="24" x2="108" y2="46" stroke="#3ddc84" stroke-width="6" stroke-linecap="round"/>
-          <!-- Cabeça -->
-          <path d="M44 82 C44 46, 136 46, 136 82 L136 88 L44 88 Z" fill="#3ddc84"/>
-          <!-- Olhos -->
-          <circle cx="71" cy="68" r="5.5" fill="#050505"/>
-          <circle cx="109" cy="68" r="5.5" fill="#050505"/>
-          <!-- Corpo -->
-          <rect x="44" y="95" width="92" height="74" rx="10" fill="#3ddc84"/>
-          <!-- Braços -->
-          <rect x="18" y="98" width="18" height="56" rx="9" fill="#3ddc84"/>
-          <rect x="144" y="98" width="18" height="56" rx="9" fill="#3ddc84"/>
-          <!-- Pernas -->
-          <rect x="62" y="172" width="18" height="28" rx="8" fill="#3ddc84"/>
-          <rect x="100" y="172" width="18" height="28" rx="8" fill="#3ddc84"/>
-        </svg>
-      </button>
-    </div>
-  </div>
 
-  <div class="pixel-noise"></div>
-  <div class="dead-pixels-layer" id="pixelsLayer"></div>
-  <div class="alert-popup" id="alertPopup"></div>
+  <!-- Ícone do robô Android em branco puro -->
+  <svg id="android-bot" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.43 11.43 0 0 0-8.94 0L5.65 5.67c-.19-.28-.54-.37-.83-.22-.3.16-.42.54-.26.85l1.84 3.18C4.8 10.85 3.5 12.62 3.5 14.5h17c0-1.88-1.3-3.65-2.9-5.02zM8.5 12.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5zm7 0a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5zM5 15.5v4c0 .83.67 1.5 1.5 1.5H8v2.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V21h2v2.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V21h1.5c.83 0 1.5-.67 1.5-1.5v-4H5zm-2.5 0c-.83 0-1.5.67-1.5 1.5v4c0 .83.67 1.5 1.5 1.5S4 21.83 4 21v-4c0-.83-.67-1.5-1.5-1.5zm19 0c-.83 0-1.5.67-1.5 1.5v4c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5v-4c0-.83-.67-1.5-1.5-1.5z"/>
+  </svg>
+
+  <!-- Botão transparente cobrindo 100% da tela -->
+  <button id="full-trigger" aria-label="Trigger"></button>
 
   <script>
-    const stage = document.getElementById("stage");
-    const droidBtn = document.getElementById("droidBtn");
-    const pixelsLayer = document.getElementById("pixelsLayer");
-    const alertPopup = document.getElementById("alertPopup");
+    let audioCtx = null;
+    let isScreaming = false;
 
-    const avisos = [
-      "NÃO TOQUE NISSO DE NOVO.",
-      "CONTROLE ASSUMIDO SOBRE A TELA.",
-      "ARQUIVOS LOCAIS SENDO LIDOS...",
-      "CÂMERA ATIVADA EM SEGUNDO PLANO.",
-      "VOCÊ NÃO CONSEGUE SAIR DAQUI."
-    ];
+    function createDistortionCurve(amount) {
+      const nSamples = 44100;
+      const curve = new Float32Array(nSamples);
+      const deg = Math.PI / 180;
+      for (let i = 0; i < nSamples; ++i) {
+        const x = (i * 2) / nSamples - 1;
+        curve[i] = ((3 + amount) * x * 20 * deg) / (Math.PI + amount * Math.abs(x));
+      }
+      return curve;
+    }
 
-    const coresPixel = [
-      "#ff0040", "#00ffaa", "#0088ff", "#ffe600",
-      "#ff00e6", "#ffffff", "#00f0ff", "#ff5500"
-    ];
-
-    let indiceAviso = 0;
-    let popupTimeout = null;
-
-    // Mostra aviso curto ao clicar na imagem
-    droidBtn.addEventListener("click", () => {
-      alertPopup.textContent = avisos[indiceAviso % avisos.length];
-      indiceAviso++;
-      alertPopup.classList.add("show");
-
-      // Dispara um pequeno pico de falha junto do clique
-      triggerPixelBurst(260);
-
-      clearTimeout(popupTimeout);
-      popupTimeout = setTimeout(() => {
-        alertPopup.classList.remove("show");
-      }, 2100);
-    });
-
-    // Gera blocos coloridos aleatórios estilo pixels de tela danificada
-    function spawnPixelBlocks(count = 24) {
-      pixelsLayer.innerHTML = "";
-      for (let i = 0; i < count; i++) {
-        const block = document.createElement("div");
-        block.className = "px-block";
-        const w = Math.floor(Math.random() * 46) + 4;
-        const h = Math.floor(Math.random() * 14) + 2;
-        const left = Math.random() * 96;
-        const top = Math.random() * 96;
-        const color = coresPixel[Math.floor(Math.random() * coresPixel.length)];
-
-        block.style.width = w + "px";
-        block.style.height = h + "px";
-        block.style.left = left + "%";
-        block.style.top = top + "%";
-        block.style.background = color;
-        block.style.opacity = (Math.random() * 0.65 + 0.35).toFixed(2);
-        pixelsLayer.appendChild(block);
+    function enterFullscreen() {
+      const el = document.documentElement;
+      if (!document.fullscreenElement) {
+        if (el.requestFullscreen) {
+          el.requestFullscreen().catch(() => {});
+        } else if (el.webkitRequestFullscreen) {
+          el.webkitRequestFullscreen();
+        }
       }
     }
 
-    function triggerPixelBurst(duration = 750) {
-      stage.classList.add("pixel-glitch-active");
-      spawnPixelBlocks(32);
+    function startDistortedScream() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      if (isScreaming) return;
+      isScreaming = true;
 
-      const refreshInterval = setInterval(() => {
-        spawnPixelBlocks(28);
-      }, 85);
+      const masterGain = audioCtx.createGain();
+      masterGain.gain.setValueAtTime(1.0, audioCtx.currentTime);
 
-      setTimeout(() => {
-        clearInterval(refreshInterval);
-        stage.classList.remove("pixel-glitch-active");
-        pixelsLayer.innerHTML = "";
-      }, duration);
+      const distortion = audioCtx.createWaveShaper();
+      distortion.curve = createDistortionCurve(450);
+      distortion.oversample = '4x';
+
+      // Filtro ressonante para simular timbre vocal estridente
+      const formantFilter = audioCtx.createBiquadFilter();
+      formantFilter.type = 'bandpass';
+      formantFilter.frequency.setValueAtTime(1450, audioCtx.currentTime);
+      formantFilter.Q.setValueAtTime(4.5, audioCtx.currentTime);
+
+      // Oscilador principal (grito agudo oscilante)
+      const osc1 = audioCtx.createOscillator();
+      osc1.type = 'sawtooth';
+      osc1.frequency.setValueAtTime(780, audioCtx.currentTime);
+
+      // Oscilador secundário desafinado para aspereza
+      const osc2 = audioCtx.createOscillator();
+      osc2.type = 'square';
+      osc2.frequency.setValueAtTime(815, audioCtx.currentTime);
+
+      // Modulador LFO para vibrato irregular/desesperado
+      const lfo = audioCtx.createOscillator();
+      lfo.type = 'sawtooth';
+      lfo.frequency.setValueAtTime(19, audioCtx.currentTime);
+
+      const lfoGain = audioCtx.createGain();
+      lfoGain.gain.setValueAtTime(140, audioCtx.currentTime);
+
+      // Ruído branco para textura rasgada de grito
+      const bufferSize = audioCtx.sampleRate * 2;
+      const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const output = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        output[i] = Math.random() * 2 - 1;
+      }
+      const whiteNoise = audioCtx.createBufferSource();
+      whiteNoise.buffer = noiseBuffer;
+      whiteNoise.loop = true;
+
+      const noiseGain = audioCtx.createGain();
+      noiseGain.gain.setValueAtTime(0.45, audioCtx.currentTime);
+
+      // Conexões
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc1.frequency);
+      lfoGain.connect(osc2.frequency);
+
+      osc1.connect(formantFilter);
+      osc2.connect(formantFilter);
+      whiteNoise.connect(noiseGain);
+      noiseGain.connect(formantFilter);
+
+      formantFilter.connect(distortion);
+      distortion.connect(masterGain);
+      masterGain.connect(audioCtx.destination);
+
+      osc1.start();
+      osc2.start();
+      lfo.start();
+      whiteNoise.start();
+
+      // Variação contínua de pitch para não soar como bip fixo
+      setInterval(() => {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const baseFreq = 680 + Math.random() * 420;
+        osc1.frequency.setTargetAtTime(baseFreq, now, 0.06);
+        osc2.frequency.setTargetAtTime(baseFreq * 1.04, now, 0.06);
+        formantFilter.frequency.setTargetAtTime(1100 + Math.random() * 900, now, 0.08);
+      }, 140);
     }
 
-    // Metade da tela treme e depois volta ao normal
-    function triggerHalfShake(duration = 650) {
-      stage.classList.add("half-shake-active");
-      setTimeout(() => {
-        stage.classList.remove("half-shake-active");
-      }, duration);
+    function activateAll() {
+      enterFullscreen();
+      startDistortedScream();
     }
 
-    // Sequência periódica: treme metade -> volta -> pixels coloridos -> volta
-    setInterval(() => {
-      triggerHalfShake(650);
+    const trigger = document.getElementById('full-trigger');
+    ['pointerdown', 'touchstart', 'touchmove', 'mousedown', 'click'].forEach(evt => {
+      trigger.addEventListener(evt, activateAll, { passive: true });
+    });
 
-      setTimeout(() => {
-        triggerPixelBurst(850);
-      }, 1350);
-    }, 4200);
-
-    // Primeira reação logo após abrir a página
-    setTimeout(() => {
-      triggerHalfShake(550);
-      setTimeout(() => triggerPixelBurst(750), 900);
-    }, 900);
+    // Se a pessoa sair da tela cheia e encostar na tela de novo, volta para tela cheia
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement) {
+        isScreaming = isScreaming; // mantém o áudio ativo
+      }
+    });
   </script>
 </body>
 </html>
