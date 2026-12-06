@@ -26,10 +26,17 @@
     }
 
     #android-bot {
-      width: 130px;
-      height: 130px;
+      width: 150px;
+      height: 150px;
       fill: #ffffff;
+      filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.35));
       pointer-events: none;
+      transition: transform 80ms ease-out, filter 80ms ease-out;
+    }
+
+    #android-bot.hit {
+      transform: scale(1.08);
+      filter: drop-shadow(0 0 22px rgba(255, 255, 255, 0.75));
     }
 
     #full-trigger {
@@ -47,9 +54,28 @@
 </head>
 <body>
 
-  <!-- Ícone do robô Android em branco puro -->
-  <svg id="android-bot" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.43 11.43 0 0 0-8.94 0L5.65 5.67c-.19-.28-.54-.37-.83-.22-.3.16-.42.54-.26.85l1.84 3.18C4.8 10.85 3.5 12.62 3.5 14.5h17c0-1.88-1.3-3.65-2.9-5.02zM8.5 12.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5zm7 0a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5zM5 15.5v4c0 .83.67 1.5 1.5 1.5H8v2.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V21h2v2.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V21h1.5c.83 0 1.5-.67 1.5-1.5v-4H5zm-2.5 0c-.83 0-1.5.67-1.5 1.5v4c0 .83.67 1.5 1.5 1.5S4 21.83 4 21v-4c0-.83-.67-1.5-1.5-1.5zm19 0c-.83 0-1.5.67-1.5 1.5v4c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5v-4c0-.83-.67-1.5-1.5-1.5z"/>
+  <!-- Robô Android limpo e simétrico em branco puro -->
+  <svg id="android-bot" viewBox="0 0 100 115" aria-hidden="true">
+    <!-- Antenas -->
+    <line x1="33" y1="22" x2="24" y2="9" stroke="#ffffff" stroke-width="4.2" stroke-linecap="round" />
+    <line x1="67" y1="22" x2="76" y2="9" stroke="#ffffff" stroke-width="4.2" stroke-linecap="round" />
+
+    <!-- Cabeça -->
+    <path d="M24 44 C24 25, 76 25, 76 44 Z" fill="#ffffff" />
+    <!-- Olhos -->
+    <circle cx="39" cy="36" r="3.4" fill="#000000" />
+    <circle cx="61" cy="36" r="3.4" fill="#000000" />
+
+    <!-- Corpo -->
+    <rect x="24" y="48" width="52" height="42" rx="6" fill="#ffffff" />
+
+    <!-- Braços -->
+    <rect x="10" y="49" width="10" height="31" rx="5" fill="#ffffff" />
+    <rect x="80" y="49" width="10" height="31" rx="5" fill="#ffffff" />
+
+    <!-- Pernas -->
+    <rect x="33" y="92" width="10" height="17" rx="5" fill="#ffffff" />
+    <rect x="57" y="92" width="10" height="17" rx="5" fill="#ffffff" />
   </svg>
 
   <!-- Botão transparente cobrindo 100% da tela -->
@@ -58,6 +84,10 @@
   <script>
     let audioCtx = null;
     let isScreaming = false;
+    let osc1 = null;
+    let osc2 = null;
+    let formantFilter = null;
+    let lastPulseTime = 0;
 
     function createDistortionCurve(amount) {
       const nSamples = 44100;
@@ -81,7 +111,7 @@
       }
     }
 
-    function startDistortedScream() {
+    function initScreamLoop() {
       if (!audioCtx) {
         const AudioContext = window.AudioContext || window.webkitAudioContext;
         audioCtx = new AudioContext();
@@ -99,23 +129,19 @@
       distortion.curve = createDistortionCurve(450);
       distortion.oversample = '4x';
 
-      // Filtro ressonante para simular timbre vocal estridente
-      const formantFilter = audioCtx.createBiquadFilter();
+      formantFilter = audioCtx.createBiquadFilter();
       formantFilter.type = 'bandpass';
       formantFilter.frequency.setValueAtTime(1450, audioCtx.currentTime);
       formantFilter.Q.setValueAtTime(4.5, audioCtx.currentTime);
 
-      // Oscilador principal (grito agudo oscilante)
-      const osc1 = audioCtx.createOscillator();
+      osc1 = audioCtx.createOscillator();
       osc1.type = 'sawtooth';
       osc1.frequency.setValueAtTime(780, audioCtx.currentTime);
 
-      // Oscilador secundário desafinado para aspereza
-      const osc2 = audioCtx.createOscillator();
+      osc2 = audioCtx.createOscillator();
       osc2.type = 'square';
       osc2.frequency.setValueAtTime(815, audioCtx.currentTime);
 
-      // Modulador LFO para vibrato irregular/desesperado
       const lfo = audioCtx.createOscillator();
       lfo.type = 'sawtooth';
       lfo.frequency.setValueAtTime(19, audioCtx.currentTime);
@@ -123,7 +149,6 @@
       const lfoGain = audioCtx.createGain();
       lfoGain.gain.setValueAtTime(140, audioCtx.currentTime);
 
-      // Ruído branco para textura rasgada de grito
       const bufferSize = audioCtx.sampleRate * 2;
       const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
       const output = noiseBuffer.getChannelData(0);
@@ -137,7 +162,6 @@
       const noiseGain = audioCtx.createGain();
       noiseGain.gain.setValueAtTime(0.45, audioCtx.currentTime);
 
-      // Conexões
       lfo.connect(lfoGain);
       lfoGain.connect(osc1.frequency);
       lfoGain.connect(osc2.frequency);
@@ -156,9 +180,8 @@
       lfo.start();
       whiteNoise.start();
 
-      // Variação contínua de pitch para não soar como bip fixo
       setInterval(() => {
-        if (!audioCtx) return;
+        if (!audioCtx || !osc1 || !osc2 || !formantFilter) return;
         const now = audioCtx.currentTime;
         const baseFreq = 680 + Math.random() * 420;
         osc1.frequency.setTargetAtTime(baseFreq, now, 0.06);
@@ -167,21 +190,33 @@
       }, 140);
     }
 
-    function activateAll() {
+    function triggerImpactPulse() {
+      const bot = document.getElementById('android-bot');
+      bot.classList.remove('hit');
+      void bot.offsetWidth;
+      bot.classList.add('hit');
+      setTimeout(() => bot.classList.remove('hit'), 110);
+
+      if (!audioCtx || !osc1 || !osc2 || !formantFilter) return;
+      const now = audioCtx.currentTime;
+      if (now - lastPulseTime < 0.05) return;
+      lastPulseTime = now;
+
+      const spikeFreq = 860 + Math.random() * 520;
+      osc1.frequency.setValueAtTime(spikeFreq, now);
+      osc2.frequency.setValueAtTime(spikeFreq * 1.06, now);
+      formantFilter.frequency.setValueAtTime(1500 + Math.random() * 1100, now);
+    }
+
+    function onScreenInteract() {
       enterFullscreen();
-      startDistortedScream();
+      initScreamLoop();
+      triggerImpactPulse();
     }
 
     const trigger = document.getElementById('full-trigger');
     ['pointerdown', 'touchstart', 'touchmove', 'mousedown', 'click'].forEach(evt => {
-      trigger.addEventListener(evt, activateAll, { passive: true });
-    });
-
-    // Se a pessoa sair da tela cheia e encostar na tela de novo, volta para tela cheia
-    document.addEventListener('fullscreenchange', () => {
-      if (!document.fullscreenElement) {
-        isScreaming = isScreaming; // mantém o áudio ativo
-      }
+      trigger.addEventListener(evt, onScreenInteract, { passive: true });
     });
   </script>
 </body>
