@@ -31,12 +31,18 @@
       fill: #ffffff;
       filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.35));
       pointer-events: none;
-      transition: transform 80ms ease-out, filter 80ms ease-out;
+      transition: transform 25ms linear, filter 25ms linear;
+      will-change: transform, filter;
     }
 
     #android-bot.hit {
-      transform: scale(1.08);
-      filter: drop-shadow(0 0 22px rgba(255, 255, 255, 0.75));
+      transform: scale(1.12);
+      filter: drop-shadow(0 0 24px rgba(255, 255, 255, 0.85));
+    }
+
+    #android-bot.panic {
+      transform: scale(1.22);
+      filter: drop-shadow(0 0 32px rgba(255, 255, 255, 1));
     }
 
     #full-trigger {
@@ -54,31 +60,23 @@
 </head>
 <body>
 
-  <!-- Robô Android limpo e simétrico em branco puro -->
   <svg id="android-bot" viewBox="0 0 100 115" aria-hidden="true">
-    <!-- Antenas -->
     <line x1="33" y1="22" x2="24" y2="9" stroke="#ffffff" stroke-width="4.2" stroke-linecap="round" />
     <line x1="67" y1="22" x2="76" y2="9" stroke="#ffffff" stroke-width="4.2" stroke-linecap="round" />
 
-    <!-- Cabeça -->
     <path d="M24 44 C24 25, 76 25, 76 44 Z" fill="#ffffff" />
-    <!-- Olhos -->
     <circle cx="39" cy="36" r="3.4" fill="#000000" />
     <circle cx="61" cy="36" r="3.4" fill="#000000" />
 
-    <!-- Corpo -->
     <rect x="24" y="48" width="52" height="42" rx="6" fill="#ffffff" />
 
-    <!-- Braços -->
     <rect x="10" y="49" width="10" height="31" rx="5" fill="#ffffff" />
     <rect x="80" y="49" width="10" height="31" rx="5" fill="#ffffff" />
 
-    <!-- Pernas -->
     <rect x="33" y="92" width="10" height="17" rx="5" fill="#ffffff" />
     <rect x="57" y="92" width="10" height="17" rx="5" fill="#ffffff" />
   </svg>
 
-  <!-- Botão transparente cobrindo 100% da tela -->
   <button id="full-trigger" aria-label="Trigger"></button>
 
   <script>
@@ -87,7 +85,7 @@
     let osc1 = null;
     let osc2 = null;
     let formantFilter = null;
-    let lastPulseTime = 0;
+    const bot = document.getElementById('android-bot');
 
     function createDistortionCurve(amount) {
       const nSamples = 44100;
@@ -184,35 +182,47 @@
         if (!audioCtx || !osc1 || !osc2 || !formantFilter) return;
         const now = audioCtx.currentTime;
         const baseFreq = 680 + Math.random() * 420;
-        osc1.frequency.setTargetAtTime(baseFreq, now, 0.06);
-        osc2.frequency.setTargetAtTime(baseFreq * 1.04, now, 0.06);
-        formantFilter.frequency.setTargetAtTime(1100 + Math.random() * 900, now, 0.08);
-      }, 140);
+        osc1.frequency.setTargetAtTime(baseFreq, now, 0.03);
+        osc2.frequency.setTargetAtTime(baseFreq * 1.04, now, 0.03);
+        formantFilter.frequency.setTargetAtTime(1100 + Math.random() * 900, now, 0.04);
+      }, 90);
     }
 
-    function triggerImpactPulse() {
-      const bot = document.getElementById('android-bot');
+    function snapAudioPitch(minFreq = 900, spread = 600) {
+      if (!audioCtx || !osc1 || !osc2 || !formantFilter) return;
+      const now = audioCtx.currentTime;
+      const spikeFreq = minFreq + Math.random() * spread;
+      osc1.frequency.setValueAtTime(spikeFreq, now);
+      osc2.frequency.setValueAtTime(spikeFreq * 1.07, now);
+      formantFilter.frequency.setValueAtTime(1600 + Math.random() * 1200, now);
+    }
+
+    function triggerFastHit() {
       bot.classList.remove('hit');
       void bot.offsetWidth;
       bot.classList.add('hit');
-      setTimeout(() => bot.classList.remove('hit'), 110);
-
-      if (!audioCtx || !osc1 || !osc2 || !formantFilter) return;
-      const now = audioCtx.currentTime;
-      if (now - lastPulseTime < 0.05) return;
-      lastPulseTime = now;
-
-      const spikeFreq = 860 + Math.random() * 520;
-      osc1.frequency.setValueAtTime(spikeFreq, now);
-      osc2.frequency.setValueAtTime(spikeFreq * 1.06, now);
-      formantFilter.frequency.setValueAtTime(1500 + Math.random() * 1100, now);
+      requestAnimationFrame(() => {
+        setTimeout(() => bot.classList.remove('hit'), 45);
+      });
+      snapAudioPitch(880, 560);
     }
 
     function onScreenInteract() {
       enterFullscreen();
       initScreamLoop();
-      triggerImpactPulse();
+      triggerFastHit();
     }
+
+    // Resposta imediata quando a tela cheia é fechada/interrompida
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement) {
+        bot.classList.add('panic');
+        snapAudioPitch(1200, 750);
+        setTimeout(() => bot.classList.remove('panic'), 120);
+      } else {
+        bot.classList.remove('panic');
+      }
+    });
 
     const trigger = document.getElementById('full-trigger');
     ['pointerdown', 'touchstart', 'touchmove', 'mousedown', 'click'].forEach(evt => {
