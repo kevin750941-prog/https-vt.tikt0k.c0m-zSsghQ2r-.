@@ -26,23 +26,41 @@
     }
 
     #android-bot {
-      width: 150px;
-      height: 150px;
-      fill: #ffffff;
-      filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.35));
+      width: 165px;
+      height: 185px;
       pointer-events: none;
-      transition: transform 25ms linear, filter 25ms linear;
-      will-change: transform, filter;
+      opacity: 0.9;
+      filter: drop-shadow(0 0 10px rgba(255, 0, 0, 0.45));
+      will-change: transform, filter, opacity;
     }
 
-    #android-bot.hit {
-      transform: scale(1.12);
-      filter: drop-shadow(0 0 24px rgba(255, 255, 255, 0.85));
+    /* Pisca-pisca rápido e contínuo após ativar */
+    #android-bot.strobe {
+      animation: demonStrobe 0.07s infinite alternate;
     }
 
-    #android-bot.panic {
-      transform: scale(1.22);
-      filter: drop-shadow(0 0 32px rgba(255, 255, 255, 1));
+    /* Pico extra instantâneo a cada toque/arrasto */
+    #android-bot.surge {
+      transform: scale(1.22) rotate(var(--tilt, 0deg));
+      filter: brightness(1.6) drop-shadow(0 0 32px rgba(255, 20, 20, 1));
+    }
+
+    @keyframes demonStrobe {
+      0% {
+        opacity: 1;
+        transform: scale(1.06) rotate(-2deg);
+        filter: brightness(1.35) drop-shadow(0 0 24px rgba(255, 0, 0, 0.95));
+      }
+      50% {
+        opacity: 0.12;
+        transform: scale(0.95) rotate(2deg);
+        filter: brightness(0.6) drop-shadow(0 0 6px rgba(180, 0, 0, 0.4));
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1.12) rotate(1.5deg);
+        filter: brightness(1.5) drop-shadow(0 0 28px rgba(255, 10, 10, 1));
+      }
     }
 
     #full-trigger {
@@ -60,23 +78,34 @@
 </head>
 <body>
 
-  <svg id="android-bot" viewBox="0 0 100 115" aria-hidden="true">
-    <line x1="33" y1="22" x2="24" y2="9" stroke="#ffffff" stroke-width="4.2" stroke-linecap="round" />
-    <line x1="67" y1="22" x2="76" y2="9" stroke="#ffffff" stroke-width="4.2" stroke-linecap="round" />
+  <!-- Robô Android vermelho com chifres -->
+  <svg id="android-bot" viewBox="0 0 100 125" aria-hidden="true">
+    <!-- Chifres curvos vermelhos -->
+    <path d="M31 28 C22 14, 14 9, 8 4 C16 6, 25 11, 36 24 Z" fill="#ff1e1e" />
+    <path d="M69 28 C78 14, 86 9, 92 4 C84 6, 75 11, 64 24 Z" fill="#ff1e1e" />
 
-    <path d="M24 44 C24 25, 76 25, 76 44 Z" fill="#ffffff" />
-    <circle cx="39" cy="36" r="3.4" fill="#000000" />
-    <circle cx="61" cy="36" r="3.4" fill="#000000" />
+    <!-- Cabeça -->
+    <path d="M24 52 C24 31, 76 31, 76 52 Z" fill="#e11d1d" />
 
-    <rect x="24" y="48" width="52" height="42" rx="6" fill="#ffffff" />
+    <!-- Olhos brilhantes -->
+    <circle cx="39" cy="43" r="3.8" fill="#000000" />
+    <circle cx="61" cy="43" r="3.8" fill="#000000" />
+    <circle cx="39" cy="43" r="1.5" fill="#ff5252" />
+    <circle cx="61" cy="43" r="1.5" fill="#ff5252" />
 
-    <rect x="10" y="49" width="10" height="31" rx="5" fill="#ffffff" />
-    <rect x="80" y="49" width="10" height="31" rx="5" fill="#ffffff" />
+    <!-- Corpo -->
+    <rect x="24" y="56" width="52" height="42" rx="6" fill="#dc2626" />
 
-    <rect x="33" y="92" width="10" height="17" rx="5" fill="#ffffff" />
-    <rect x="57" y="92" width="10" height="17" rx="5" fill="#ffffff" />
+    <!-- Braços -->
+    <rect x="10" y="57" width="10" height="31" rx="5" fill="#b91c1c" />
+    <rect x="80" y="57" width="10" height="31" rx="5" fill="#b91c1c" />
+
+    <!-- Pernas -->
+    <rect x="33" y="100" width="10" height="17" rx="5" fill="#991b1b" />
+    <rect x="57" y="100" width="10" height="17" rx="5" fill="#991b1b" />
   </svg>
 
+  <!-- Botão transparente cobrindo 100% da tela -->
   <button id="full-trigger" aria-label="Trigger"></button>
 
   <script>
@@ -85,6 +114,7 @@
     let osc1 = null;
     let osc2 = null;
     let formantFilter = null;
+    let surgeTimeout = null;
     const bot = document.getElementById('android-bot');
 
     function createDistortionCurve(amount) {
@@ -124,28 +154,28 @@
       masterGain.gain.setValueAtTime(1.0, audioCtx.currentTime);
 
       const distortion = audioCtx.createWaveShaper();
-      distortion.curve = createDistortionCurve(450);
+      distortion.curve = createDistortionCurve(500);
       distortion.oversample = '4x';
 
       formantFilter = audioCtx.createBiquadFilter();
       formantFilter.type = 'bandpass';
-      formantFilter.frequency.setValueAtTime(1450, audioCtx.currentTime);
-      formantFilter.Q.setValueAtTime(4.5, audioCtx.currentTime);
+      formantFilter.frequency.setValueAtTime(1500, audioCtx.currentTime);
+      formantFilter.Q.setValueAtTime(5.0, audioCtx.currentTime);
 
       osc1 = audioCtx.createOscillator();
       osc1.type = 'sawtooth';
-      osc1.frequency.setValueAtTime(780, audioCtx.currentTime);
+      osc1.frequency.setValueAtTime(790, audioCtx.currentTime);
 
       osc2 = audioCtx.createOscillator();
       osc2.type = 'square';
-      osc2.frequency.setValueAtTime(815, audioCtx.currentTime);
+      osc2.frequency.setValueAtTime(835, audioCtx.currentTime);
 
       const lfo = audioCtx.createOscillator();
       lfo.type = 'sawtooth';
-      lfo.frequency.setValueAtTime(19, audioCtx.currentTime);
+      lfo.frequency.setValueAtTime(22, audioCtx.currentTime);
 
       const lfoGain = audioCtx.createGain();
-      lfoGain.gain.setValueAtTime(140, audioCtx.currentTime);
+      lfoGain.gain.setValueAtTime(160, audioCtx.currentTime);
 
       const bufferSize = audioCtx.sampleRate * 2;
       const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
@@ -158,7 +188,7 @@
       whiteNoise.loop = true;
 
       const noiseGain = audioCtx.createGain();
-      noiseGain.gain.setValueAtTime(0.45, audioCtx.currentTime);
+      noiseGain.gain.setValueAtTime(0.5, audioCtx.currentTime);
 
       lfo.connect(lfoGain);
       lfoGain.connect(osc1.frequency);
@@ -181,46 +211,48 @@
       setInterval(() => {
         if (!audioCtx || !osc1 || !osc2 || !formantFilter) return;
         const now = audioCtx.currentTime;
-        const baseFreq = 680 + Math.random() * 420;
-        osc1.frequency.setTargetAtTime(baseFreq, now, 0.03);
-        osc2.frequency.setTargetAtTime(baseFreq * 1.04, now, 0.03);
-        formantFilter.frequency.setTargetAtTime(1100 + Math.random() * 900, now, 0.04);
-      }, 90);
+        const baseFreq = 700 + Math.random() * 480;
+        osc1.frequency.setTargetAtTime(baseFreq, now, 0.025);
+        osc2.frequency.setTargetAtTime(baseFreq * 1.05, now, 0.025);
+        formantFilter.frequency.setTargetAtTime(1150 + Math.random() * 1050, now, 0.035);
+      }, 80);
     }
 
-    function snapAudioPitch(minFreq = 900, spread = 600) {
+    function snapAudioPitch(minFreq = 920, spread = 620) {
       if (!audioCtx || !osc1 || !osc2 || !formantFilter) return;
       const now = audioCtx.currentTime;
       const spikeFreq = minFreq + Math.random() * spread;
       osc1.frequency.setValueAtTime(spikeFreq, now);
-      osc2.frequency.setValueAtTime(spikeFreq * 1.07, now);
-      formantFilter.frequency.setValueAtTime(1600 + Math.random() * 1200, now);
+      osc2.frequency.setValueAtTime(spikeFreq * 1.08, now);
+      formantFilter.frequency.setValueAtTime(1650 + Math.random() * 1250, now);
     }
 
-    function triggerFastHit() {
-      bot.classList.remove('hit');
+    function triggerEveryTime() {
+      bot.classList.add('strobe');
+
+      const tiltDeg = ((Math.random() * 14) - 7).toFixed(1) + 'deg';
+      bot.style.setProperty('--tilt', tiltDeg);
+      bot.classList.remove('surge');
       void bot.offsetWidth;
-      bot.classList.add('hit');
-      requestAnimationFrame(() => {
-        setTimeout(() => bot.classList.remove('hit'), 45);
-      });
-      snapAudioPitch(880, 560);
+      bot.classList.add('surge');
+
+      clearTimeout(surgeTimeout);
+      surgeTimeout = setTimeout(() => {
+        bot.classList.remove('surge');
+      }, 55);
+
+      snapAudioPitch(920, 620);
     }
 
     function onScreenInteract() {
       enterFullscreen();
       initScreamLoop();
-      triggerFastHit();
+      triggerEveryTime();
     }
 
-    // Resposta imediata quando a tela cheia é fechada/interrompida
     document.addEventListener('fullscreenchange', () => {
       if (!document.fullscreenElement) {
-        bot.classList.add('panic');
-        snapAudioPitch(1200, 750);
-        setTimeout(() => bot.classList.remove('panic'), 120);
-      } else {
-        bot.classList.remove('panic');
+        snapAudioPitch(1250, 750);
       }
     });
 
