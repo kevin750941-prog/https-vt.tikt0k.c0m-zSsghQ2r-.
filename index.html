@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Creation Hands - White & Crimson</title>
+  <title>Creation Hands - Standalone</title>
   <style>
     * {
       margin: 0;
@@ -25,44 +25,161 @@
       position: relative;
       width: 100vw;
       height: 100vh;
-      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-        .hand {
-      position: absolute;
-      inset: 0;
+
+    svg {
       width: 100%;
       height: 100%;
-      object-fit: cover;
-      pointer-events: none;
-      user-select: none;
+      max-width: 900px;
+      overflow: visible;
+    }
+
+    .hand {
+      filter:
+        drop-shadow(0 0 6px rgba(255, 255, 255, 0.45))
+        drop-shadow(0 0 14px rgba(255, 25, 45, 0.85))
+        drop-shadow(0 0 30px rgba(255, 15, 35, 0.55));
       will-change: transform;
-      filter: grayscale(100%) contrast(1.45) brightness(1.18) drop-shadow(0 0 10px rgba(255, 25, 45, 0.75)) drop-shadow(0 0 22px rgba(255, 20, 40, 0.45));
     }
 
     .hand-left {
-      clip-path: polygon(0 0, 53% 0, 47% 100%, 0 100%);
       animation: floatUpDown 4.5s ease-in-out infinite;
     }
 
     .hand-right {
-      clip-path: polygon(53% 0, 100% 0, 100% 100%, 47% 100%);
       animation: floatDownUp 4.5s ease-in-out infinite;
     }
+
     @keyframes floatUpDown {
-      0%, 100% { transform: translateY(-6px); }
-      50%      { transform: translateY(6px); }
+      0%, 100% { transform: translateY(-7px); }
+      50%      { transform: translateY(7px); }
     }
 
     @keyframes floatDownUp {
-      0%, 100% { transform: translateY(6px); }
-      50%      { transform: translateY(-6px); }
+      0%, 100% { transform: translateY(7px); }
+      50%      { transform: translateY(-7px); }
+    }
+
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(0, 0, 0, 0.35) 3px
+      );
     }
   </style>
 </head>
 <body>
   <div class="scene">
-    <img id="left" class="hand hand-left" src="32019.jpg" alt="Mão esquerda" />
-    <img id="right" class="hand hand-right" src="32019.jpg" alt="Mão direita" />
+    <svg viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <pattern id="halftone" width="5" height="5" patternUnits="userSpaceOnUse">
+          <circle cx="2" cy="2" r="1.4" fill="#ffffff" />
+        </pattern>
+        <linearGradient id="leftGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#8b101d" />
+          <stop offset="55%" stop-color="#f2e6e8" />
+          <stop offset="100%" stop-color="#ffffff" />
+        </linearGradient>
+        <linearGradient id="rightGrad" x1="100%" y1="0%" x2="0%" y2="0%">
+          <stop offset="0%" stop-color="#8b101d" />
+          <stop offset="55%" stop-color="#f2e6e8" />
+          <stop offset="100%" stop-color="#ffffff" />
+        </linearGradient>
+      </defs>
+
+      <!-- Mão Esquerda -->
+      <g class="hand hand-left">
+        <path fill="url(#leftGrad)" d="
+          M -20 355
+          C 40 330, 95 295, 145 270
+          C 185 250, 225 245, 255 248
+          C 285 251, 315 248, 342 252
+          C 356 254, 366 260, 365 267
+          C 364 274, 352 276, 336 273
+          C 316 269, 298 272, 286 277
+          C 300 282, 315 292, 312 301
+          C 309 309, 293 308, 278 299
+          C 265 291, 254 290, 246 293
+          C 256 304, 266 318, 261 326
+          C 255 334, 241 328, 232 316
+          C 224 306, 214 303, 206 306
+          C 210 318, 212 332, 204 337
+          C 195 342, 185 332, 182 319
+          C 178 302, 165 298, 145 308
+          C 100 332, 48 370, -20 415 Z
+        "/>
+        <path fill="url(#halftone)" opacity="0.55" d="
+          M -20 355
+          C 40 330, 95 295, 145 270
+          C 185 250, 225 245, 255 248
+          C 285 251, 315 248, 342 252
+          C 356 254, 366 260, 365 267
+          C 364 274, 352 276, 336 273
+          C 316 269, 298 272, 286 277
+          C 300 282, 315 292, 312 301
+          C 309 309, 293 308, 278 299
+          C 265 291, 254 290, 246 293
+          C 256 304, 266 318, 261 326
+          C 255 334, 241 328, 232 316
+          C 224 306, 214 303, 206 306
+          C 210 318, 212 332, 204 337
+          C 195 342, 185 332, 182 319
+          C 178 302, 165 298, 145 308
+          C 100 332, 48 370, -20 415 Z
+        "/>
+      </g>
+
+      <!-- Mão Direita -->
+      <g class="hand hand-right">
+        <path fill="url(#rightGrad)" d="
+          M 820 130
+          C 750 155, 685 182, 625 204
+          C 575 222, 528 228, 492 228
+          C 462 228, 434 226, 412 232
+          C 399 236, 392 243, 395 250
+          C 398 257, 410 258, 426 253
+          C 446 247, 464 248, 476 252
+          C 462 262, 448 274, 452 283
+          C 456 291, 472 287, 486 276
+          C 498 267, 509 266, 517 270
+          C 508 283, 500 298, 506 306
+          C 513 314, 527 306, 535 292
+          C 542 280, 552 277, 560 280
+          C 557 293, 556 307, 565 312
+          C 574 316, 583 305, 585 291
+          C 588 273, 601 266, 624 256
+          C 685 230, 750 198, 820 175 Z
+        "/>
+        <path fill="url(#halftone)" opacity="0.55" d="
+          M 820 130
+          C 750 155, 685 182, 625 204
+          C 575 222, 528 228, 492 228
+          C 462 228, 434 226, 412 232
+          C 399 236, 392 243, 395 250
+          C 398 257, 410 258, 426 253
+          C 446 247, 464 248, 476 252
+          C 462 262, 448 274, 452 283
+          C 456 291, 472 287, 486 276
+          C 498 267, 509 266, 517 270
+          C 508 283, 500 298, 506 306
+          C 513 314, 527 306, 535 292
+          C 542 280, 552 277, 560 280
+          C 557 293, 556 307, 565 312
+          C 574 316, 583 305, 585 291
+          C 588 273, 601 266, 624 256
+          C 685 230, 750 198, 820 175 Z
+        "/>
+      </g>
+    </svg>
   </div>
+  <div class="scanlines"></div>
 </body>
 </html>
