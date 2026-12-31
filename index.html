@@ -1,185 +1,191 @@
---[[
-    ╔══════════════════════════════════════════╗
-    ║        OXIDE PANEL — STANDALONE          ║
-    ║        v1.1 iOS + TrollStore             ║
-    ╚══════════════════════════════════════════╝
-    
-    COMPATÍVEL COM: OXIDE Script Loader
-    REQUISITO: GameGuardian (para busca de memória)
-              TrollStore (para persistência)
---]]
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Olho Animado</title>
+<style>
+  /* ===== ESTILO (CSS) ===== */
+  
+  /* Fundo da página */
+  body {
+    background: #000;            /* PRETO */
+    margin: 0;
+    height: 100vh;               /* Tela inteira */
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+  }
 
-local PANEL_VERSION = "1.1"
-local SCRIPT_NAME   = "OXIDE Panel"
+  /* Container dos dois olhos */
+  .olhos {
+    display: flex;
+    gap: 80px;
+  }
 
--- ══════════════════════════════════════
--- VERIFICAÇÃO DE AMBIENTE
--- ══════════════════════════════════════
-local function hasGG()
-    local ok = pcall(function() return gg end)
-    return ok
-end
+  /* Cada olho (a parte branca) */
+  .olho {
+    width: 160px;
+    height: 160px;
+    background: #fff;            /* BRANCO */
+    border-radius: 50%;
+    border: 6px solid #ff0000;  /* VERMELHO */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    box-shadow: 0 0 30px rgba(255, 0, 0, 0.5),
+                inset 0 0 20px rgba(0, 0, 0, 0.1);
+  }
 
-local function hasOSD()
-    -- OXIDE possui OSD nativo
-    local ok = pcall(function() return OSD end)
-    return ok
-end
+  /* A pupila (a parte preta que se move) */
+  .pupila {
+    width: 60px;
+    height: 60px;
+    background: #000;            /* PRETO */
+    border-radius: 50%;
+    position: absolute;
+    transition: all 0.08s ease;  /* Suaviza o movimento */
+    box-shadow: inset 5px 5px 10px rgba(255, 255, 255, 0.3);
+  }
 
--- ══════════════════════════════════════
--- ESTADO
--- ══════════════════════════════════════
-local state = {
-    speedHack    = false,
-    noRecoil     = false,
-    autoHeadshot = false,
-    wallHack     = false,
-    infiniteJump = false,
-    fastRun      = false,
-    aimBot       = false,
-    espEnabled   = false,
-    antiBan      = false,
-    autoFarm     = false,
-}
+  /* Brilho dentro da pupila */
+  .pupila::after {
+    content: '';
+    width: 15px;
+    height: 15px;
+    background: #fff;
+    border-radius: 50%;
+    position: absolute;
+    top: 8px;
+    right: 8px;
+  }
 
--- ══════════════════════════════════════
--- FUNÇÕES DE EXIBIÇÃO (Multi-compat)
--- ══════════════════════════════════════
-function showMessage(msg)
-    if hasGG() then
-        gg.toast(msg)
-    elseif hasOSD() then
-        OSD.showToast(msg, 3)
-    else
-        print("[" .. SCRIPT_NAME .. "] " .. msg)
-    end
-end
+  /* Texto explicativo */
+  .texto {
+    color: #ff0000;
+    font-family: monospace;
+    font-size: 18px;
+    margin-top: 40px;
+    text-align: center;
+  }
 
-function log(msg)
-    showMessage(msg)
-end
+  /* Círculo que segue o toque */
+  .alvo {
+    width: 20px;
+    height: 20px;
+    border: 2px solid #ff0000;
+    border-radius: 50%;
+    position: fixed;
+    pointer-events: none;        /* Não interfere no toque */
+    transform: translate(-50%, -50%);
+    display: none;
+  }
+</style>
+</head>
+<body>
 
--- ══════════════════════════════════════
--- FUNÇÕES DE MEMÓRIA (GameGuardian)
--- ══════════════════════════════════════
-local memoryAPI = nil
+  <!-- ===== HTML (estrutura) ===== -->
+  
+  <div class="olhos">
+    <div class="olho" id="olhoEsquerdo">
+      <div class="pupila" id="pupilaEsquerda"></div>
+    </div>
+    <div class="olho" id="olhoDireito">
+      <div class="pupila" id="pupilaDireita"></div>
+    </div>
+  </div>
 
-if hasGG() then
-    memoryAPI = {
-        search   = function(...) return gg.searchNumber(...) end,
-        edit     = function(addr, type, val) gg.editAll(val, type) end,
-        read     = function(addr) return gg.getTypeName(addr) end,
-        range    = function(min, max) return gg.setStatusRange(min, max, 1) end,
+  <p class="texto">👆 Toque ou arraste na tela</p>
+
+  <div class="alvo" id="alvo"></div>
+
+<script>
+  /* ===== JAVASCRIPT (lógica - o cérebro) ===== */
+
+  // 1. Pega as referências dos elementos
+  var pupilaEsquerda = document.getElementById('pupilaEsquerda');
+  var pupilaDireita = document.getElementById('pupilaDireita');
+  var alvo = document.getElementById('alvo');
+
+  // 2. Raio máximo que a pupila pode se mover
+  var raioMax = 40;
+
+  // 3. Função que move as pupilas
+  function moverPupilas(x, y) {
+    // Pega o centro de cada olho
+    var rectE = document.getElementById('olhoEsquerdo').getBoundingClientRect();
+    var rectD = document.getElementById('olhoDireito').getBoundingClientRect();
+
+    // Centro do olho esquerdo
+    var centroE_x = rectE.left + rectE.width / 2;
+    var centroE_y = rectE.top + rectE.height / 2;
+
+    // Centro do olho direito
+    var centroD_x = rectD.left + rectD.width / 2;
+    var centroD_y = rectD.top + rectD.height / 2;
+
+    // Calcula a direção (ângulo) do dedo em relação a cada olho
+    var angE_x = x - centroE_x;
+    var angE_y = y - centroE_y;
+    var angD_x = x - centroD_x;
+    var angD_y = y - centroD_y;
+
+    // Normaliza (transforma em direção unitária)
+    var distE = Math.sqrt(angE_x * angE_x + angE_y * angE_y);
+    var distD = Math.sqrt(angD_x * angD_x + angD_y * angD_y);
+
+    // Se a distância for maior que o raio máximo, limita
+    if (distE > raioMax) {
+      angE_x = (angE_x / distE) * raioMax;
+      angE_y = (angE_y / distE) * raioMax;
     }
-else
-    -- Fallback com memoria direta (limitado)
-    memoryAPI = {
-        search = function(...) return nil end,
-        edit   = function(...) return nil end,
-        read   = function(...) return nil end,
-        range  = function(...) return nil end,
+    if (distD > raioMax) {
+      angD_x = (angD_x / distD) * raioMax;
+      angD_y = (angD_y / distD) * raioMax;
     }
-end
 
--- ══════════════════════════════════════
--- TOGGLES
--- ══════════════════════════════════════
-local toggles = {
-    {key="speedHack",    name="🚀 Speed Hack",    on="🚀 Speed Hack: ATIVADO",    off="🛑 Speed Hack: DESATIVADO"},
-    {key="noRecoil",     name="🔫 No Recoil",     on="🔫 No Recoil: ATIVADO",     off="🔫 No Recoil: DESATIVADO"},
-    {key="autoHeadshot", name="🎯 Auto Headshot",  on="🎯 Auto Headshot: ATIVADO", off="🎯 Auto Headshot: DESATIVADO"},
-    {key="wallHack",     name="🧱 Wall Hack",     on="🧱 Wall Hack: ATIVADO",     off="🧱 Wall Hack: DESATIVADO"},
-    {key="infiniteJump", name="🦘 Infinite Jump", on="🦘 Infinite Jump: ATIVADO", off="🦘 Infinite Jump: DESATIVADO"},
-    {key="fastRun",      name="🏃 Fast Run",      on="🏃 Fast Run: ATIVADO",      off="🏃 Fast Run: DESATIVADO"},
-    {key="aimBot",       name="🤖 AimBot",        on="🤖 AimBot: ATIVADO",        off="🤖 AimBot: DESATIVADO"},
-    {key="espEnabled",   name="👁️ ESP",           on="👁️ ESP: ATIVADO",           off="👁️ ESP: DESATIVADO"},
-    {key="antiBan",      name="🛡️ Anti-Ban",      on="🛡️ Anti-Ban: ATIVADO",      off="🛡️ Anti-Ban: DESATIVADO"},
-    {key="autoFarm",     name="⚙️ Auto Farm",     on="⚙️ Auto Farm: ATIVADO",     off="⚙️ Auto Farm: DESATIVADO"},
-}
+    // Move as pupilas
+    pupilaEsquerda.style.transform = 
+      'translate(' + angE_x + 'px, ' + angE_y + 'px)';
+    pupilaDireita.style.transform = 
+      'translate(' + angD_x + 'px, ' + angD_y + 'px)';
+  }
 
-function toggleFeature(key, msgOn, msgOff)
-    state[key] = not state[key]
-    showMessage(state[key] and msgOn or msgOff)
-end
+  // 4. Quando o dedo TOCA na tela
+  document.addEventListener('touchstart', function(e) {
+    e.preventDefault();
+    var toque = e.touches[0];
+    alvo.style.display = 'block';
+    alvo.style.left = toque.clientX + 'px';
+    alvo.style.top = toque.clientY + 'px';
+    moverPupilas(toque.clientX, toque.clientY);
+  });
 
-function disableAll()
-    for key, _ in pairs(state) do
-        state[key] = false
-    end
-    showMessage("✅ Todos desativados!")
-end
+  // 5. Quando o dedo ARRASTA na tela
+  document.addEventListener('touchmove', function(e) {
+    e.preventDefault();
+    var toque = e.touches[0];
+    alvo.style.left = toque.clientX + 'px';
+    alvo.style.top = toque.clientY + 'px';
+    moverPupilas(toque.clientX, toque.clientY);
+  });
 
-function getStatus()
-    local count = 0
-    local active = {}
-    for key, value in pairs(state) do
-        if value then
-            table.insert(active, key)
-            count = count + 1
-        end
-    end
-    showMessage("📊 " .. count .. "/10 ativos")
-    if count > 0 then
-        log("Ativos: " .. table.concat(active, ", "))
-    end
-end
+  // 6. Quando solta o dedo, volta pro centro
+  document.addEventListener('touchend', function() {
+    alvo.style.display = 'none';
+    pupilaEsquerda.style.transform = 'translate(0px, 0px)';
+    pupilaDireita.style.transform = 'translate(0px, 0px)';
+  });
 
--- ══════════════════════════════════════
--- MENU
--- ══════════════════════════════════════
-function showMenu()
-    if hasGG() then
-        -- Menu via GameGuardian
-        local options = {}
-        for _, t in ipairs(toggles) do
-            local s = state[t.key] and "✅" or "❌"
-            table.insert(options, s .. " " .. t.name)
-        end
-        table.insert(options, "🔴 Desligar Tudo")
-        table.insert(options, "📊 Ver Status")
-        
-        local choice = gg.choice(options, nil, "⚡ OXIDE v" .. PANEL_VERSION)
-        if choice == nil then return false end
-        
-        if choice >= 1 and choice <= #toggles then
-            toggleFeature(toggles[choice].key, toggles[choice].on, toggles[choice].off)
-        elseif choice == (#toggles + 1) then
-            disableAll()
-        elseif choice == (#toggles + 2) then
-            getStatus()
-        end
-        return true
-    else
-        -- Menu via print/input (fallback)
-        print("\n╔══════════════════════════╗")
-        print("║   OXIDE PANEL v" .. PANEL_VERSION .. "    ║")
-        print("╚══════════════════════════╝")
-        for i, t in ipairs(toggles) do
-            local s = state[t.key] and "✅" or "❌"
-            print(i .. ". " .. s .. " " .. t.name)
-        end
-        print((#toggles+1) .. ". 🔴 Desligar Tudo")
-        print((#toggles+2) .. ". 📊 Ver Status")
-        print((#toggles+3) .. ". 🚪 Sair")
-        print("──────────────────────────")
-        local input = io.read("*n")
-        if not input or input == (#toggles+3) then return false end
-        if input >= 1 and input <= #toggles then
-            toggleFeature(toggles[input].key, toggles[input].on, toggles[input].off)
-        elseif input == (#toggles+1) then
-            disableAll()
-        elseif input == (#toggles+2) then
-            getStatus()
-        end
-        return true
-    end
-end
+  // ===== BÔNUS: Também funciona com MOUSE no PC =====
+  document.addEventListener('mousemove', function(e) {
+    moverPupilas(e.clientX, e.clientY);
+  });
+</script>
 
--- ══════════════════════════════════════
--- LOOP PRINCIPAL
--- ══════════════════════════════════════
-log("⚡ " .. SCRIPT_NAME .. " v" .. PANEL_VERSION .. " carregado!")
-
-while showMenu() do end
-
-log("Script encerrado.")
+</body>
+</html>
