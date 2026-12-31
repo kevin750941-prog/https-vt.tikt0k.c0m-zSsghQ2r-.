@@ -1,191 +1,68 @@
 <!DOCTYPE html>
-<html>
+<html lang="pt-BR">
 <head>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Olho Animado</title>
-<style>
-  /* ===== ESTILO (CSS) ===== */
-  
-  /* Fundo da página */
-  body {
-    background: #000;            /* PRETO */
-    margin: 0;
-    height: 100vh;               /* Tela inteira */
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    overflow: hidden;
-    touch-action: none;
-    user-select: none;
-  }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Creation Hands - White & Crimson</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
 
-  /* Container dos dois olhos */
-  .olhos {
-    display: flex;
-    gap: 80px;
-  }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
 
-  /* Cada olho (a parte branca) */
-  .olho {
-    width: 160px;
-    height: 160px;
-    background: #fff;            /* BRANCO */
-    border-radius: 50%;
-    border: 6px solid #ff0000;  /* VERMELHO */
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    position: relative;
-    box-shadow: 0 0 30px rgba(255, 0, 0, 0.5),
-                inset 0 0 20px rgba(0, 0, 0, 0.1);
-  }
+    .scene {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+        .hand {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      user-select: none;
+      will-change: transform;
+      filter: grayscale(100%) contrast(1.45) brightness(1.18) drop-shadow(0 0 10px rgba(255, 25, 45, 0.75)) drop-shadow(0 0 22px rgba(255, 20, 40, 0.45));
+    }
 
-  /* A pupila (a parte preta que se move) */
-  .pupila {
-    width: 60px;
-    height: 60px;
-    background: #000;            /* PRETO */
-    border-radius: 50%;
-    position: absolute;
-    transition: all 0.08s ease;  /* Suaviza o movimento */
-    box-shadow: inset 5px 5px 10px rgba(255, 255, 255, 0.3);
-  }
+    .hand-left {
+      clip-path: polygon(0 0, 53% 0, 47% 100%, 0 100%);
+      animation: floatUpDown 4.5s ease-in-out infinite;
+    }
 
-  /* Brilho dentro da pupila */
-  .pupila::after {
-    content: '';
-    width: 15px;
-    height: 15px;
-    background: #fff;
-    border-radius: 50%;
-    position: absolute;
-    top: 8px;
-    right: 8px;
-  }
+    .hand-right {
+      clip-path: polygon(53% 0, 100% 0, 100% 100%, 47% 100%);
+      animation: floatDownUp 4.5s ease-in-out infinite;
+    }
+    @keyframes floatUpDown {
+      0%, 100% { transform: translateY(-6px); }
+      50%      { transform: translateY(6px); }
+    }
 
-  /* Texto explicativo */
-  .texto {
-    color: #ff0000;
-    font-family: monospace;
-    font-size: 18px;
-    margin-top: 40px;
-    text-align: center;
-  }
-
-  /* Círculo que segue o toque */
-  .alvo {
-    width: 20px;
-    height: 20px;
-    border: 2px solid #ff0000;
-    border-radius: 50%;
-    position: fixed;
-    pointer-events: none;        /* Não interfere no toque */
-    transform: translate(-50%, -50%);
-    display: none;
-  }
-</style>
+    @keyframes floatDownUp {
+      0%, 100% { transform: translateY(6px); }
+      50%      { transform: translateY(-6px); }
+    }
+  </style>
 </head>
 <body>
-
-  <!-- ===== HTML (estrutura) ===== -->
-  
-  <div class="olhos">
-    <div class="olho" id="olhoEsquerdo">
-      <div class="pupila" id="pupilaEsquerda"></div>
-    </div>
-    <div class="olho" id="olhoDireito">
-      <div class="pupila" id="pupilaDireita"></div>
-    </div>
+  <div class="scene">
+    <img id="left" class="hand hand-left" src="32019.jpg" alt="Mão esquerda" />
+    <img id="right" class="hand hand-right" src="32019.jpg" alt="Mão direita" />
   </div>
-
-  <p class="texto">👆 Toque ou arraste na tela</p>
-
-  <div class="alvo" id="alvo"></div>
-
-<script>
-  /* ===== JAVASCRIPT (lógica - o cérebro) ===== */
-
-  // 1. Pega as referências dos elementos
-  var pupilaEsquerda = document.getElementById('pupilaEsquerda');
-  var pupilaDireita = document.getElementById('pupilaDireita');
-  var alvo = document.getElementById('alvo');
-
-  // 2. Raio máximo que a pupila pode se mover
-  var raioMax = 40;
-
-  // 3. Função que move as pupilas
-  function moverPupilas(x, y) {
-    // Pega o centro de cada olho
-    var rectE = document.getElementById('olhoEsquerdo').getBoundingClientRect();
-    var rectD = document.getElementById('olhoDireito').getBoundingClientRect();
-
-    // Centro do olho esquerdo
-    var centroE_x = rectE.left + rectE.width / 2;
-    var centroE_y = rectE.top + rectE.height / 2;
-
-    // Centro do olho direito
-    var centroD_x = rectD.left + rectD.width / 2;
-    var centroD_y = rectD.top + rectD.height / 2;
-
-    // Calcula a direção (ângulo) do dedo em relação a cada olho
-    var angE_x = x - centroE_x;
-    var angE_y = y - centroE_y;
-    var angD_x = x - centroD_x;
-    var angD_y = y - centroD_y;
-
-    // Normaliza (transforma em direção unitária)
-    var distE = Math.sqrt(angE_x * angE_x + angE_y * angE_y);
-    var distD = Math.sqrt(angD_x * angD_x + angD_y * angD_y);
-
-    // Se a distância for maior que o raio máximo, limita
-    if (distE > raioMax) {
-      angE_x = (angE_x / distE) * raioMax;
-      angE_y = (angE_y / distE) * raioMax;
-    }
-    if (distD > raioMax) {
-      angD_x = (angD_x / distD) * raioMax;
-      angD_y = (angD_y / distD) * raioMax;
-    }
-
-    // Move as pupilas
-    pupilaEsquerda.style.transform = 
-      'translate(' + angE_x + 'px, ' + angE_y + 'px)';
-    pupilaDireita.style.transform = 
-      'translate(' + angD_x + 'px, ' + angD_y + 'px)';
-  }
-
-  // 4. Quando o dedo TOCA na tela
-  document.addEventListener('touchstart', function(e) {
-    e.preventDefault();
-    var toque = e.touches[0];
-    alvo.style.display = 'block';
-    alvo.style.left = toque.clientX + 'px';
-    alvo.style.top = toque.clientY + 'px';
-    moverPupilas(toque.clientX, toque.clientY);
-  });
-
-  // 5. Quando o dedo ARRASTA na tela
-  document.addEventListener('touchmove', function(e) {
-    e.preventDefault();
-    var toque = e.touches[0];
-    alvo.style.left = toque.clientX + 'px';
-    alvo.style.top = toque.clientY + 'px';
-    moverPupilas(toque.clientX, toque.clientY);
-  });
-
-  // 6. Quando solta o dedo, volta pro centro
-  document.addEventListener('touchend', function() {
-    alvo.style.display = 'none';
-    pupilaEsquerda.style.transform = 'translate(0px, 0px)';
-    pupilaDireita.style.transform = 'translate(0px, 0px)';
-  });
-
-  // ===== BÔNUS: Também funciona com MOUSE no PC =====
-  document.addEventListener('mousemove', function(e) {
-    moverPupilas(e.clientX, e.clientY);
-  });
-</script>
-
 </body>
 </html>
